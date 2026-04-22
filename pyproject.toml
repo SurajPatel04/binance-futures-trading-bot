@@ -1,0 +1,20 @@
+[project]
+name = "trading-bot"
+version = "1.0.0"
+requires-python = ">=3.10"
+dependencies = [
+    "requests",
+    "rich",
+    "typer",
+    "python-dotenv",
+]
+
+[project.scripts]
+trading-bot = "cli:app"
+
+[tool.setuptools]
+py-modules = ["cli"]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["bot*"]
