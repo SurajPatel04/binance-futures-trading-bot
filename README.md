@@ -8,7 +8,6 @@ A small Python CLI application to place USDT-M futures orders on Binance Futures
 
 - Place `MARKET` and `LIMIT` orders
 - Support both sides: `BUY` and `SELL`
-- Bonus: `STOP` order support
 - CLI input with validation and clear error messages
 - Clean, modular architecture:
   - `bot/client.py` → API client + request signing
@@ -108,14 +107,6 @@ trading-bot --symbol BTCUSDT --side SELL --type LIMIT --quantity 0.002 --price 8
 
 ---
 
-### STOP Order (Bonus)
-
-```bash
-trading-bot --symbol BTCUSDT --side SELL --type STOP --quantity 0.002 --price 79000 --stop-price 79500
-```
-
----
-
 ## 📊 Output
 
 The CLI displays:
@@ -175,7 +166,7 @@ The application handles:
 
 - Only Binance Futures Testnet (USDT-M) is supported
 - Exchange constraints are fetched dynamically via `exchangeInfo`
-- Minimum notional is validated locally for LIMIT and STOP orders
+- Minimum notional is validated locally for LIMIT orders
 - Focus is on order placement flow (not trading strategies or risk management)
 
 ---

@@ -19,7 +19,6 @@ class OrderResult:
     executed_qty:    str
     avg_price:       str
     price:           str
-    stop_price:      Optional[str]
     client_order_id: str
     raw:             dict
 
@@ -35,7 +34,6 @@ class OrderResult:
             executed_qty    = data.get("executedQty", "0"),
             avg_price       = data.get("avgPrice", "0"),
             price           = data.get("price", "0"),
-            stop_price      = data.get("stopPrice", None),
             client_order_id = data.get("clientOrderId", ""),
             raw             = data,
         )
@@ -125,7 +123,6 @@ def place_limit_order(
         filters    = filters,
     )
 
-    # 3. Round to correct precision
     qty_str   = filters.round_quantity(validated["quantity"])
     price_str = filters.round_price(validated["price"])
 
@@ -154,59 +151,4 @@ def place_limit_order(
         return result
     except BinanceAPIError as e:
         logger.error(f"LIMIT order failed | code={e.code} msg={e.message}")
-        raise
-
-
-def place_stop_order(
-    client:     BinanceFuturesClient,
-    symbol:     str,
-    side:       str,
-    quantity:   float,
-    price:      float,
-    stop_price: float,
-) -> OrderResult:
-
-    filters = _get_filters(client, symbol)
-
-    validated = validate_all(
-        symbol     = symbol,
-        side       = side,
-        order_type = "STOP",
-        quantity   = quantity,
-        price      = price,
-        stop_price = stop_price,
-        filters    = filters,
-    )
-
-    qty_str        = filters.round_quantity(validated["quantity"])
-    price_str      = filters.round_price(validated["price"])
-    stop_price_str = filters.round_price(validated["stop_price"])
-
-    params = {
-        "symbol":    validated["symbol"],
-        "side":      validated["side"],
-        "type":      "STOP",
-        "quantity":  qty_str,
-        "price":     price_str,
-        "stopPrice": stop_price_str,
-        "timeInForce": "GTC",
-    }
-
-    logger.info(
-        f"Placing STOP order | "
-        f"{validated['side']} {qty_str} {validated['symbol']} "
-        f"@ {price_str} trigger={stop_price_str}"
-    )
-
-    try:
-        response = client.place_order(**params)
-        result = OrderResult.from_response(response)
-        logger.info(
-            f"STOP order placed successfully | "
-            f"orderId={result.order_id} status={result.status} "
-            f"stopPrice={result.stop_price}"
-        )
-        return result
-    except BinanceAPIError as e:
-        logger.error(f"STOP order failed | code={e.code} msg={e.message}")
         raise

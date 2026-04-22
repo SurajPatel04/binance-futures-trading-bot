@@ -5,7 +5,7 @@ from dataclasses import dataclass
 logger = logging.getLogger("bot.validators")
 
 VALID_SIDES = {"BUY", "SELL"}
-VALID_ORDER_TYPES = {"MARKET", "LIMIT", "STOP"}
+VALID_ORDER_TYPES = {"MARKET", "LIMIT", }
 
 
 @dataclass
@@ -123,7 +123,7 @@ def validate_price(
     order_type: str,
     filters: SymbolFilters = None
 ) -> float:
-    if order_type in ("LIMIT", "STOP"):
+    if order_type == "LIMIT":
         if price is None or price <= 0:
             raise ValueError(
                 f"A positive price is required for {order_type} orders."
@@ -146,22 +146,12 @@ def validate_price(
     return price
 
 
-def validate_stop_price(stop_price: float, order_type: str) -> float:
-    if order_type == "STOP":
-        if stop_price is None or stop_price <= 0:
-            raise ValueError(
-                "A positive stop_price is required for STOP orders."
-            )
-    logger.debug(f"Stop price validated: {stop_price}")
-    return stop_price
-
 def validate_all(
     symbol:     str,
     side:       str,
     order_type: str,
     quantity:   float,
     price:      float = None,
-    stop_price: float = None,
     filters:    SymbolFilters = None,
 ) -> dict:
 
@@ -171,17 +161,14 @@ def validate_all(
         "order_type": validate_order_type(order_type),
         "quantity":   validate_quantity(quantity, filters),
         "price":      validate_price(price, order_type, filters),
-        "stop_price": validate_stop_price(stop_price, order_type),
     }
 
-    # For LIMIT/STOP orders, we can validate minimum notional locally.
-    if filters and result["order_type"] in ("LIMIT", "STOP"):
+    if filters and result["order_type"] == "LIMIT":
         notional = Decimal(str(result["quantity"])) * Decimal(str(result["price"]))
         if notional < filters.min_notional:
             raise ValueError(
                 f"Order notional {notional} is below minimum {filters.min_notional}."
             )
-
     logger.info(
         f"Validation passed | "
         f"{result['order_type']} {result['side']} "

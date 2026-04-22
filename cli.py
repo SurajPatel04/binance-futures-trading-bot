@@ -12,7 +12,7 @@ from time import perf_counter
 
 from bot.logging_config import setup_logging
 from bot.client import BinanceFuturesClient, BinanceAPIError
-from bot.orders import place_market_order, place_limit_order, place_stop_order
+from bot.orders import place_market_order, place_limit_order
 
 load_dotenv()
 setup_logging()
@@ -21,7 +21,7 @@ logger  = logging.getLogger("bot.cli")
 console = Console()
 app     = typer.Typer(
     name="trading-bot",
-    help="Binance Futures Testnet Trading Bot — place MARKET, LIMIT, and STOP orders.",
+    help="Binance Futures Testnet Trading Bot — place MARKET and LIMIT orders.",
     add_completion=False,
 )
 
@@ -32,7 +32,6 @@ def print_request_summary(
     order_type: str,
     quantity:   float,
     price:      Optional[float] = None,
-    stop_price: Optional[float] = None,
 ) -> None:
     lines = [
         f"[bold]Symbol    :[/bold]  {symbol}",
@@ -42,8 +41,6 @@ def print_request_summary(
     ]
     if price is not None:
         lines.append(f"[bold]Price     :[/bold]  {price}")
-    if stop_price is not None:
-        lines.append(f"[bold]Stop Price:[/bold]  {stop_price}")
 
     content = "\n".join(lines)
     console.print(
@@ -73,9 +70,6 @@ def print_order_result(result) -> None:
 
     if result.price and result.price != "0":
         table.add_row("Limit Price",     result.price)
-
-    if result.stop_price:
-        table.add_row("Stop Price",      result.stop_price)
 
     table.add_row("Client Order ID", result.client_order_id)
 
@@ -124,7 +118,7 @@ def place_order(
     order_type: str = typer.Option(
         ...,
         "--type", "-t",
-        help="Order type: MARKET, LIMIT, or STOP",
+        help="Order type: MARKET or LIMIT",
     ),
     quantity: float = typer.Option(
         ...,
@@ -134,12 +128,7 @@ def place_order(
     price: Optional[float] = typer.Option(
         None,
         "--price", "-p",
-        help="Limit price. Required for LIMIT and STOP orders.",
-    ),
-    stop_price: Optional[float] = typer.Option(
-        None,
-        "--stop-price",
-        help="Stop trigger price. Required for STOP orders.",
+        help="Limit price. Required for LIMIT orders.",
     ),
 ) -> None:
     """
@@ -148,7 +137,6 @@ def place_order(
     Examples:\n
         python cli.py --symbol BTCUSDT --side BUY --type MARKET --quantity 0.001\n
         python cli.py --symbol BTCUSDT --side SELL --type LIMIT --quantity 0.001 --price 80000\n
-        python cli.py --symbol BTCUSDT --side SELL --type STOP --quantity 0.001 --price 79000 --stop-price 79500
     """
 
     order_type_upper = order_type.strip().upper()
@@ -157,21 +145,14 @@ def place_order(
 
     logger.info(
         f"CLI invoked | symbol={symbol_upper} side={side_upper} "
-        f"type={order_type_upper} qty={quantity} price={price} stop={stop_price}"
+        f"type={order_type_upper} qty={quantity} price={price}"
     )
 
-    # ── Early checks for required fields ─────────────────
-    if order_type_upper in ("LIMIT", "STOP") and price is None:
+    # Early checks for required fields 
+    if order_type_upper == "LIMIT" and price is None:
         print_error(
             "Missing Argument",
             f"--price is required for {order_type_upper} orders."
-        )
-        raise typer.Exit(code=1)
-
-    if order_type_upper == "STOP" and stop_price is None:
-        print_error(
-            "Missing Argument",
-            "--stop-price is required for STOP orders."
         )
         raise typer.Exit(code=1)
 
@@ -181,7 +162,6 @@ def place_order(
         order_type = order_type_upper,
         quantity   = quantity,
         price      = price,
-        stop_price = stop_price,
     )
 
     api_key, secret_key, base_url = load_credentials()
@@ -210,20 +190,10 @@ def place_order(
                 price    = price,
             )
 
-        elif order_type_upper == "STOP":
-            result = place_stop_order(
-                client     = client,
-                symbol     = symbol_upper,
-                side       = side_upper,
-                quantity   = quantity,
-                price      = price,
-                stop_price = stop_price,
-            )
-
         else:
             print_error(
                 "Invalid Order Type",
-                f"'{order_type}' is not supported. Use MARKET, LIMIT, or STOP."
+                f"'{order_type}' is not supported. Use MARKET or LIMIT"
             )
             raise typer.Exit(code=1)
 
